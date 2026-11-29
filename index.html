@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Samsung Retail Pulse — Daily Sales &amp; Incentive Tracker</title>
+  <meta name="description" content="Mobile PWA for Samsung daily sales tally, group targets, 31-day MTD matrix, and tiered percentage incentives." />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Retail Pulse" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="icon" type="image/png" sizes="450x68" href="./icon-450x68.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
+
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-surface: #111827;
+      --bg-card: #162033;
+      --bg-card-hover: #1d2b44;
+      --bg-elevated: #0d1320;
+      --border: #25344d;
+      --border-strong: #374c6e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: var(--radius-sm);
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .app-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 12px 12px 92px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 8px;
+      z-index: 30;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #174c8c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-title-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 2px;
+    }
+
+    .brand-wordmark {
+      height: 13px;
+      width: auto;
+      max-width: 86px;
+      object-fit: contain;
+      filter: invert(1) brightness(1.08);
+      align-self: flex-start;
+      opacity: 0.94;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #7dd3fc;
+    }
+
+    /* Floating Pills on Dashboard ONLY when staged > 0 or LIFO batches > 0 */
+    .floating-pills {
+      position: fixed;
+      right: 14px;
+      bottom: 16px;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .float-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48);
+      border: 1px solid transparent;
+    }
+
+    .float-pill.save-pill {
+      background: #16a34a;
+      border-color: #4ade80;
+      color: #ffffff;
+    }
+
+    .float-pill.undo-pill {
+      background: #1e293b;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    /* 6 Group Progress Cards */
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .groups-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .group-card {
+      border-radius: var(--radius-md);
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .group-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .group-name {
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+    }
+
+    .group-pct {
+      font-weight: 800;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(9, 13, 22, 0.45);
+    }
+
+    .group-metrics {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .group-mtd {
+      font-weight: 700;
+    }
+
+    .group-payout {
+      font-weight: 800;
+      color: #86efac;
+      background: rgba(9, 13, 22, 0.5);
+      padding: 1px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(9, 13, 22, 0.55);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #38bdf8;
+      transition: width 0.2s ease;
+    }
+
+    /* 3-Column Model Grid */
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .model-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .model-tile-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button.model-tile {
+      width: 100%;
+      min-height: 86px;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      text-align: left;
+      user-select: none;
+    }
+
+    button.model-tile:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    button.model-tile.has-staged {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .tile-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tile-model-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .tile-group-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+    }
+
+    .tile-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .tile-counts {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .tile-staged-badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #7dd3fc;
+    }
+
+    .tile-minus {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+      user-select: none;
+    }
+
+    /* Tally Sheets View */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .sheet-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-input {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 8px 13px;
+      font-size: 12px;
+    }
+
+    .btn-success {
+      background: #15803d;
+      border-color: #4ade80;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 8px 13px;
+      font-size: 12px;
+    }
+
+    .banner-rollover {
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .pacing-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .pacing-item-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .pacing-item-val {
+      font-size: 14px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .matrix-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+    }
+
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 980px;
+    }
+
+    table.matrix-table th,
+    table.matrix-table td {
+      border-bottom: 1px solid rgba(37, 52, 77, 0.75);
+      border-right: 1px solid rgba(37, 52, 77, 0.45);
+      padding: 5px 6px;
+      text-align: center;
+    }
+
+    table.matrix-table th {
+      background: #131c2e;
+      color: var(--text-muted);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    table.matrix-table th.sticky-col,
+    table.matrix-table td.sticky-col {
+      position: sticky;
+      left: 0;
+      background: #121a2a;
+      text-align: left;
+      font-weight: 700;
+      z-index: 3;
+      min-width: 132px;
+    }
+
+    table.matrix-table th.sticky-col {
+      z-index: 4;
+    }
+
+    .cell-input {
+      width: 38px;
+      padding: 3px 2px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      color: var(--text-main);
+    }
+
+    .cell-input:focus {
+      outline: none;
+      background: var(--bg-card);
+      border-color: var(--accent);
+    }
+
+    /* Settings View */
+    .settings-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .save-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .save-status-badge.unsaved {
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    .save-status-badge.saved {
+      background: var(--ok-soft);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    .group-settings-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .group-settings-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .num-input, .text-input {
+      width: 100%;
+      padding: 8px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .num-input:focus, .text-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .brackets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .brackets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bracket-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+
+    .bracket-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-bottom: 6px;
+    }
+
+    .models-manager {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .model-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .model-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .chip-remove {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      border-radius: 999px;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      font-size: 11px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .add-model-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" role="banner">
+      <div class="brand-lockup">
+        <div class="brand-icon-wrap">
+          <img src="./icon-512.png" alt="Samsung Tally App Icon" width="512" height="512" />
+        </div>
+        <div class="brand-title-col">
+          <img src="./icon-450x68.png" alt="SAMSUNG" class="brand-wordmark" width="450" height="68" />
+          <span class="brand-sub">Retail Pulse • Sales &amp; Incentive Tally</span>
+        </div>
+      </div>
+
+      <nav class="nav-actions" aria-label="Primary Views">
+        <button type="button" id="navDashboardBtn" class="nav-btn active">Dashboard</button>
+        <button type="button" id="navSheetsBtn" class="nav-btn">Tally Sheets</button>
+        <button type="button" id="navSettingsBtn" class="nav-btn">Settings</button>
+      </nav>
+    </header>
+
+    <main id="viewDashboard" class="panel" aria-label="Dashboard">
+      <section id="dashboardGroups" class="groups-grid" aria-label="Group Progress and Incentives"></section>
+      <section id="modelGrid" class="model-grid" aria-label="Model Tally Tiles"></section>
+    </main>
+
+    <section id="viewSheets" class="panel hidden" aria-label="Tally Sheets">
+      <div class="section-head">
+        <h1 class="section-title">Tally Sheets &amp; 31-Day MTD Matrix</h1>
+        <div class="sheet-controls">
+          <input type="date" id="sheetDateInput" class="date-input" aria-label="Active Tally Date" />
+          <button type="button" id="exportCsvBtn" class="btn-primary">Export .CSV</button>
+          <button type="button" id="exportXlsBtn" class="btn-success">Export .XLS</button>
+        </div>
+      </div>
+
+      <div id="rolloverBanner" class="banner-rollover hidden" role="status"></div>
+      <div id="pacingSummary" class="pacing-card" aria-label="Remaining Month Pacing"></div>
+
+      <div class="matrix-scroll">
+        <table id="mtdMatrixTable" class="matrix-table" aria-label="31-Day MTD Matrix">
+          <thead>
+            <tr id="matrixHeaderRow"></tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="viewSettings" class="panel hidden" aria-label="Settings">
+      <div class="section-head">
+        <h1 class="section-title">Group Targets, Incentive Brackets &amp; Models</h1>
+        <div class="settings-toolbar">
+          <span id="settingsSaveBadge" class="save-status-badge saved">Saved</span>
+          <button type="button" id="saveSettingsBtn" class="btn-success">Save Targets &amp; Incentives</button>
+        </div>
+      </div>
+
+      <div id="settingsGroupsContainer"></div>
+    </section>
+  </div>
+
+  <div id="floatingPills" class="floating-pills hidden" aria-live="polite">
+    <button type="button" id="floatingSaveBtn" class="float-pill save-pill hidden">Save</button>
+    <button type="button" id="floatingUndoBtn" class="float-pill undo-pill hidden">Undo</button>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "samsung_daily_tally_state_v1";
+      const GROUPS = ["SP1", "SP2", "SP3", "Tab", "Mid", "Low"];
+
+      const DEFAULT_MODELS = [
+        { id: "zfold8-ultra", name: "ZFold8 Ultra", group: "SP1" },
+        { id: "zfold8", name: "ZFold8", group: "SP1" },
+        { id: "s26-ultra", name: "S26 Ultra", group: "SP2" },
+        { id: "zflip8", name: "ZFlip8", group: "SP2" },
+        { id: "zfold7", name: "ZFold7", group: "SP3" },
+        { id: "s25-ultra", name: "S25 Ultra", group: "SP3" },
+        { id: "s26fe", name: "S26Fe", group: "SP3" },
+        { id: "tab-a", name: "Tab A", group: "Tab" },
+        { id: "tab-s", name: "Tab S", group: "Tab" },
+        { id: "a57", name: "A57", group: "Mid" },
+        { id: "a37", name: "A37", group: "Mid" },
+        { id: "a27", name: "A27", group: "Low" },
+        { id: "a18", name: "A18", group: "Low" },
+        { id: "a08", name: "A08", group: "Low" },
+        { id: "a07s", name: "A07s", group: "Low" }
+      ];
+
+      function todayIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function daysInMonth(ymStr) {
+        const parts = (ymStr || todayIso().slice(0, 7)).split("-");
+        const y = parseInt(parts[0], 10) || new Date().getFullYear();
+        const m = parseInt(parts[1], 10) || (new Date().getMonth() + 1);
+        return new Date(y, m, 0).getDate();
+      }
+
+      function makeEmptyGroupConfig() {
+        return {
+          target: 0,
+          peakPct: 120,
+          tiers: {
+            t70_99: 0,
+            t100_119: 0,
+            t120: 0
+          }
+        };
+      }
+
+      function createDefaultState() {
+        const activeDate = todayIso();
+        const ym = activeDate.slice(0, 7);
+        const config = {};
+        GROUPS.forEach((g) => {
+          config[g] = makeEmptyGroupConfig();
+        });
+
+        const matrix = {};
+        DEFAULT_MODELS.forEach((m) => {
+          matrix[m.id] = {};
+          for (let day = 1; day <= 31; day++) {
+            matrix[m.id][day] = 0;
+          }
+        });
+
+        return {
+          activeView: "dashboard",
+          activeDate,
+          lastSeenDate: activeDate,
+          rolloverMessage: "",
+          models: DEFAULT_MODELS.map((m) => ({ ...m })),
+          config,
+          draftConfig: JSON.parse(JSON.stringify(config)),
+          staged: {},
+          lifoBatches: [],
+          mtdByMonth: {
+            [ym]: matrix
+          }
+        };
+      }
+
+      let state = loadState();
+      let draftDirty = false;
+      let openAddModelGroup = null;
+
+      function loadState() {
+        const base = createDefaultState();
+        try {
+          const raw = readStoredRaw();
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+
+          const mergedModels = Array.isArray(parsed.models) && parsed.models.length > 0
+            ? parsed.models.filter((m) => m && m.id && m.name && GROUPS.includes(m.group))
+            : base.models;
+
+          const config = {};
+          const draftConfig = {};
+          GROUPS.forEach((g) => {
+            const src = (parsed.config && parsed.config[g]) || {};
+            const srcTiers = src.tiers || {};
+            config[g] = {
+              target: Math.max(0, Number(src.target) || 0),
+              peakPct: Math.max(1, Number(src.peakPct) || 120),
+              tiers: {
+                t70_99: Math.max(0, Number(srcTiers.t70_99) || 0),
+                t100_119: Math.max(0, Number(srcTiers.t100_119) || 0),
+                t120: Math.max(0, Number(srcTiers.t120) || 0)
+              }
+            };
+
+            const dSrc = (parsed.draftConfig && parsed.draftConfig[g]) || config[g];
+            const dTiers = dSrc.tiers || config[g].tiers;
+            draftConfig[g] = {
+              target: Math.max(0, Number(dSrc.target) || 0),
+              peakPct: Math.max(1, Number(dSrc.peakPct) || 120),
+              tiers: {
+                t70_99: Math.max(0, Number(dTiers.t70_99) || 0),
+                t100_119: Math.max(0, Number(dTiers.t100_119) || 0),
+                t120: Math.max(0, Number(dTiers.t120) || 0)
+              }
+            };
+          });
+
+          const mtdByMonth = parsed.mtdByMonth && typeof parsed.mtdByMonth === "object"
+            ? parsed.mtdByMonth
+            : base.mtdByMonth;
+
+          mergedModels.forEach((m) => {
+            Object.keys(mtdByMonth).forEach((ym) => {
+              if (!mtdByMonth[ym][m.id]) {
+                mtdByMonth[ym][m.id] = {};
+              }
+              for (let d = 1; d <= 31; d++) {
+                mtdByMonth[ym][m.id][d] = Math.max(0, parseInt(mtdByMonth[ym][m.id][d], 10) || 0);
+              }
+            });
+          });
+
+          const staged = {};
+          if (parsed.staged && typeof parsed.staged === "object") {
+            Object.keys(parsed.staged).forEach((mid) => {
+              const qty = Math.max(0, parseInt(parsed.staged[mid], 10) || 0);
+              if (qty > 0) staged[mid] = qty;
+            });
+          }
+
+          const lifoBatches = Array.isArray(parsed.lifoBatches) ? parsed.lifoBatches : [];
+          const activeDate = typeof parsed.activeDate === "string" && parsed.activeDate ? parsed.activeDate : base.activeDate;
+
+          return {
+            activeView: ["dashboard", "sheets", "settings"].includes(parsed.activeView) ? parsed.activeView : "dashboard",
+            activeDate,
+            lastSeenDate: parsed.lastSeenDate || activeDate,
+            rolloverMessage: typeof parsed.rolloverMessage === "string" ? parsed.rolloverMessage : "",
+            models: mergedModels,
+            config,
+            draftConfig,
+            staged,
+            lifoBatches,
+            mtdByMonth
+          };
+        } catch (err) {
+          return base;
+        }
+      }
+
+      let fallbackMemoryStorage = null;
+
+      function readStoredRaw() {
+        try {
+          const val = localStorage.getItem(STORAGE_KEY);
+          if (val !== null) return val;
+        } catch (err) {
+          // Fallback when localStorage is restricted
+        }
+        return fallbackMemoryStorage;
+      }
+
+      function persistState() {
+        const serialized = JSON.stringify(state);
+        fallbackMemoryStorage = serialized;
+        try {
+          localStorage.setItem(STORAGE_KEY, serialized);
+        } catch (err) {
+          // Fallback already updated
+        }
+      }
+
+      function ensureMonthMatrix(ym) {
+        if (!state.mtdByMonth[ym]) {
+          state.mtdByMonth[ym] = {};
+        }
+        state.models.forEach((m) => {
+          if (!state.mtdByMonth[ym][m.id]) {
+            state.mtdByMonth[ym][m.id] = {};
+          }
+          for (let d = 1; d <= 31; d++) {
+            if (typeof state.mtdByMonth[ym][m.id][d] !== "number") {
+              state.mtdByMonth[ym][m.id][d] = Math.max(0, parseInt(state.mtdByMonth[ym][m.id][d], 10) || 0);
+            }
+          }
+        });
+        return state.mtdByMonth[ym];
+      }
+
+      function checkDailyRollover() {
+        const realToday = todayIso();
+        if (state.lastSeenDate && state.lastSeenDate !== realToday) {
+          const prevDate = state.lastSeenDate;
+          state.activeDate = realToday;
+          state.lastSeenDate = realToday;
+          state.staged = {};
+          state.rolloverMessage = `Automatic daily rollover detected (${prevDate} → ${realToday}). Staged tally cleared for the new day; MTD matrix preserved.`;
+          ensureMonthMatrix(realToday.slice(0, 7));
+          persistState();
+        } else if (!state.lastSeenDate) {
+          state.lastSeenDate = realToday;
+          persistState();
+        }
+      }
+
+      function getModelMtd(modelId, ym) {
+        const matrix = ensureMonthMatrix(ym);
+        const row = matrix[modelId] || {};
+        let sum = 0;
+        for (let d = 1; d <= 31; d++) {
+          sum += Math.max(0, parseInt(row[d], 10) || 0);
+        }
+        return sum;
+      }
+
+      function getGroupStats(groupName) {
+        const ym = state.activeDate.slice(0, 7);
+        const cfg = state.config[groupName] || makeEmptyGroupConfig();
+        let mtdTotal = 0;
+        let stagedTotal = 0;
+
+        state.models.forEach((m) => {
+          if (m.group === groupName) {
+            mtdTotal += getModelMtd(m.id, ym);
+            stagedTotal += Math.max(0, parseInt(state.staged[m.id], 10) || 0);
+          }
+        });
+
+        const effectiveTotal = mtdTotal + stagedTotal;
+        const target = Math.max(0, Number(cfg.target) || 0);
+        const peakPct = Math.max(1, Number(cfg.peakPct) || 120);
+
+        let achievementPct = 0;
+        if (target > 0) {
+          achievementPct = (effectiveTotal / target) * 100;
+        }
+
+        let bracketIncentiveValue = 0;
+        if (achievementPct >= 120) {
+          bracketIncentiveValue = Number(cfg.tiers.t120) || 0;
+        } else if (achievementPct >= 100) {
+          bracketIncentiveValue = Number(cfg.tiers.t100_119) || 0;
+        } else if (achievementPct >= 70) {
+          bracketIncentiveValue = Number(cfg.tiers.t70_99) || 0;
+        }
+
+        const cappedPct = Math.min(achievementPct, peakPct);
+        const payoutAed = achievementPct < 70
+          ? 0
+          : ((cappedPct * bracketIncentiveValue) / peakPct) * 1;
+
+        return {
+          group: groupName,
+          mtdTotal,
+          stagedTotal,
+          effectiveTotal,
+          target,
+          peakPct,
+          achievementPct,
+          bracketIncentiveValue,
+          payoutAed
+        };
+      }
+
+      function getAchievementStyle(pct) {
+        const clamped = Math.max(0, Math.min(120, pct));
+        let r, g, b;
+        if (clamped <= 70) {
+          const t = clamped / 70;
+          r = Math.round(120 + (145 - 120) * t);
+          g = Math.round(28 + (105 - 28) * t);
+          b = Math.round(34 + (24 - 34) * t);
+        } else {
+          const t = (clamped - 70) / 50;
+          r = Math.round(145 + (34 - 145) * t);
+          g = Math.round(105 + (135 - 105) * t);
+          b = Math.round(24 + (74 - 24) * t);
+        }
+        return {
+          bg: `rgba(${r}, ${g}, ${b}, 0.28)`,
+          border: `rgba(${Math.min(255, r + 45)}, ${Math.min(255, g + 45)}, ${Math.min(255, b + 45)}, 0.55)`,
+          bar: `rgb(${Math.min(255, r + 65)}, ${Math.min(255, g + 75)}, ${Math.min(255, b + 65)})`
+        };
+      }
+
+      function renderAll() {
+        renderViewVisibility();
+        renderFloatingPills();
+        if (state.activeView === "dashboard") {
+          renderDashboard();
+        } else if (state.activeView === "sheets") {
+          renderSheetsView();
+        } else if (state.activeView === "settings") {
+          renderSettingsView();
+        }
+      }
+
+      function renderViewVisibility() {
+        document.getElementById("viewDashboard").classList.toggle("hidden", state.activeView !== "dashboard");
+        document.getElementById("viewSheets").classList.toggle("hidden", state.activeView !== "sheets");
+        document.getElementById("viewSettings").classList.toggle("hidden", state.activeView !== "settings");
+
+        document.getElementById("navDashboardBtn").classList.toggle("active", state.activeView === "dashboard");
+        document.getElementById("navSheetsBtn").classList.toggle("active", state.activeView === "sheets");
+        document.getElementById("navSettingsBtn").classList.toggle("active", state.activeView === "settings");
+      }
+
+      function renderFloatingPills() {
+        const container = document.getElementById("floatingPills");
+        const saveBtn = document.getElementById("floatingSaveBtn");
+        const undoBtn = document.getElementById("floatingUndoBtn");
+
+        const totalStaged = Object.values(state.staged).reduce((acc, v) => acc + (parseInt(v, 10) || 0), 0);
+        const hasStaged = totalStaged > 0;
+        const hasLifo = Array.isArray(state.lifoBatches) && state.lifoBatches.length > 0;
+
+        if (state.activeView !== "dashboard" || (!hasStaged && !hasLifo)) {
+          container.classList.add("hidden");
+          saveBtn.classList.add("hidden");
+          undoBtn.classList.add("hidden");
+          return;
+        }
+
+        container.classList.remove("hidden");
+        saveBtn.classList.toggle("hidden", !hasStaged);
+        undoBtn.classList.toggle("hidden", !hasLifo);
+
+        if (hasStaged) {
+          saveBtn.textContent = `Save (+${totalStaged})`;
+        }
+        if (hasLifo) {
+          undoBtn.textContent = `Undo (${state.lifoBatches.length})`;
+        }
+      }
+
+      function renderDashboard() {
+        const groupsEl = document.getElementById("dashboardGroups");
+        const gridEl = document.getElementById("modelGrid");
+
+        groupsEl.innerHTML = GROUPS.map((g) => {
+          const st = getGroupStats(g);
+          const style = getAchievementStyle(st.achievementPct);
+          const pctLabel = st.target > 0 ? `${st.achievementPct.toFixed(1)}%` : "0.0%";
+          const barWidth = st.target > 0 ? Math.max(0, Math.min(100, (st.achievementPct / 120) * 100)) : 0;
+          const stagedSuffix = st.stagedTotal > 0 ? ` (+${st.stagedTotal})` : "";
+
+          return `
+            <article class="group-card" style="background:${style.bg};border-color:${style.border};">
+              <div class="group-top">
+                <span class="group-name">${escapeHtml(g)}</span>
+                <span class="group-pct">${pctLabel}</span>
+              </div>
+              <div class="group-metrics">
+                <span class="group-mtd">${st.effectiveTotal}${stagedSuffix} / ${st.target}</span>
+                <span class="group-payout">${st.payoutAed.toFixed(2)} AED</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${barWidth}%;background:${style.bar};"></div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        const ym = state.activeDate.slice(0, 7);
+        gridEl.innerHTML = state.models.map((m) => {
+          const mtd = getModelMtd(m.id, ym);
+          const staged = Math.max(0, parseInt(state.staged[m.id], 10) || 0);
+          const minusHtml = staged > 0
+            ? `<span role="button" tabindex="0" class="tile-minus" data-minus-id="${escapeAttr(m.id)}" aria-label="Remove 1 staged unit for ${escapeAttr(m.name)}">−1</span>`
+            : "";
+
+          return `
+            <div class="model-tile-wrap">
+              <button type="button" class="model-tile ${staged > 0 ? "has-staged" : ""}" data-model-id="${escapeAttr(m.id)}">
+                <div class="tile-header">
+                  <span class="tile-model-name">${escapeHtml(m.name)}</span>
+                  <span class="tile-group-tag">${escapeHtml(m.group)}</span>
+                </div>
+                <div class="tile-footer">
+                  <span class="tile-counts">MTD: ${mtd + staged}</span>
+                  ${staged > 0 ? `<span class="tile-staged-badge">+${staged}</span>` : `<span class="tile-counts">Tap +1</span>`}
+                </div>
+              </button>
+              ${minusHtml}
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderSheetsView() {
+        const dateInput = document.getElementById("sheetDateInput");
+        dateInput.value = state.activeDate;
+
+        const bannerEl = document.getElementById("rolloverBanner");
+        if (state.rolloverMessage) {
+          bannerEl.textContent = state.rolloverMessage;
+          bannerEl.classList.remove("hidden");
+        } else {
+          bannerEl.classList.add("hidden");
+        }
+
+        const ym = state.activeDate.slice(0, 7);
+        const dayNum = Math.max(1, Math.min(31, parseInt(state.activeDate.slice(8, 10), 10) || 1));
+        const totalDays = daysInMonth(ym);
+        const remainingDays = Math.max(1, totalDays - dayNum + 1);
+
+        let totalTarget = 0;
+        let totalMtd = 0;
+        let totalPayout = 0;
+        GROUPS.forEach((g) => {
+          const st = getGroupStats(g);
+          totalTarget += st.target;
+          totalMtd += st.mtdTotal;
+          totalPayout += st.payoutAed;
+        });
+
+        const remainingUnits = Math.max(0, totalTarget - totalMtd);
+        const dailyPaceNeeded = totalTarget > 0 ? (remainingUnits / remainingDays).toFixed(1) : "0.0";
+
+        document.getElementById("pacingSummary").innerHTML = `
+          <div>
+            <div class="pacing-item-label">Month / Day</div>
+            <div class="pacing-item-val">${ym} (Day ${dayNum} of ${totalDays})</div>
+          </div>
+          <div>
+            <div class="pacing-item-label">Remaining Days (incl. today)</div>
+            <div class="pacing-item-val">${remainingDays} days</div>
+          </div>
+          <div>
+            <div class="pacing-item-label">MTD / Total Target</div>
+            <div class="pacing-item-val">${totalMtd} / ${totalTarget}</div>
+          </div>
+          <div>
+            <div class="pacing-item-label">Needed Pace / Day</div>
+            <div class="pacing-item-val">${dailyPaceNeeded} units/day</div>
+          </div>
+          <div>
+            <div class="pacing-item-label">Total Incentive Payout</div>
+            <div class="pacing-item-val" style="color:#86efac;">${totalPayout.toFixed(2)} AED</div>
+          </div>
+        `;
+
+        const headerRow = document.getElementById("matrixHeaderRow");
+        let hHtml = `<th class="sticky-col">Model (Group)</th><th>MTD</th>`;
+        for (let d = 1; d <= 31; d++) {
+          hHtml += `<th>D${d}</th>`;
+        }
+        headerRow.innerHTML = hHtml;
+
+        const matrix = ensureMonthMatrix(ym);
+        const bodyEl = document.getElementById("matrixBody");
+        bodyEl.innerHTML = state.models.map((m) => {
+          const row = matrix[m.id] || {};
+          const mtdSum = getModelMtd(m.id, ym);
+          let cells = `<td class="sticky-col">${escapeHtml(m.name)} <span style="color:var(--text-muted);font-weight:500;">(${escapeHtml(m.group)})</span></td><td><strong>${mtdSum}</strong></td>`;
+          for (let d = 1; d <= 31; d++) {
+            const val = Math.max(0, parseInt(row[d], 10) || 0);
+            cells += `<td><input type="number" min="0" inputmode="numeric" class="cell-input" data-matrix-model="${escapeAttr(m.id)}" data-matrix-day="${d}" value="${val === 0 ? "" : val}" placeholder="0" aria-label="${escapeAttr(m.name)} Day ${d}" /></td>`;
+          }
+          return `<tr>${cells}</tr>`;
+        }).join("");
+      }
+
+      function renderSettingsView() {
+        const badge = document.getElementById("settingsSaveBadge");
+        if (draftDirty) {
+          badge.textContent = "Unsaved Changes";
+          badge.className = "save-status-badge unsaved";
+        } else {
+          badge.textContent = "Saved";
+          badge.className = "save-status-badge saved";
+        }
+
+        const container = document.getElementById("settingsGroupsContainer");
+        container.innerHTML = GROUPS.map((g) => {
+          const dCfg = state.draftConfig[g] || makeEmptyGroupConfig();
+          const groupModels = state.models.filter((m) => m.group === g);
+          const isAdding = openAddModelGroup === g;
+
+          const modelChips = groupModels.map((m) => `
+            <span class="model-chip">
+              <span>${escapeHtml(m.name)}</span>
+              <button type="button" class="chip-remove" data-remove-model-id="${escapeAttr(m.id)}" aria-label="Remove ${escapeAttr(m.name)}">×</button>
+            </span>
+          `).join("");
+
+          const addRowHtml = isAdding
+            ? `<div class="add-model-row">
+                 <input type="text" class="text-input next-nav-input" data-new-model-group="${escapeAttr(g)}" placeholder="Enter model name (e.g. S26+)" aria-label="New model name for ${escapeAttr(g)}" />
+                 <button type="button" class="btn-primary" data-confirm-add-model="${escapeAttr(g)}">Confirm Add</button>
+                 <button type="button" class="nav-btn" data-cancel-add-model="${escapeAttr(g)}">Cancel</button>
+               </div>`
+            : `<button type="button" class="btn-primary" data-open-add-model="${escapeAttr(g)}">+ Add Model to ${escapeHtml(g)}</button>`;
+
+          return `
+            <section class="group-settings-card" aria-label="${escapeAttr(g)} Settings">
+              <div class="group-settings-header">
+                <strong style="font-size:15px;">Group: ${escapeHtml(g)}</strong>
+                <span style="font-size:12px;color:var(--text-muted);">Formula: ((min(Ach%, Peak%) × Tier Value) ÷ Peak%) × 1</span>
+              </div>
+
+              <div class="settings-row">
+                <div class="field-box">
+                  <label class="field-label" for="tgt_${g}">Group Monthly Target (Units)</label>
+                  <input id="tgt_${g}" type="number" min="0" inputmode="numeric" class="num-input next-nav-input" data-cfg-group="${g}" data-cfg-field="target" value="${dCfg.target}" />
+                </div>
+                <div class="field-box">
+                  <label class="field-label" for="peak_${g}">Peak Achievement Cap (%)</label>
+                  <input id="peak_${g}" type="number" min="1" inputmode="numeric" class="num-input next-nav-input" data-cfg-group="${g}" data-cfg-field="peakPct" value="${dCfg.peakPct}" />
+                </div>
+              </div>
+
+              <div class="brackets-grid">
+                <div class="bracket-card">
+                  <div class="bracket-title">70% to 99% Achievement</div>
+                  <label class="field-label" for="t70_${g}">Incentive Value (AED)</label>
+                  <input id="t70_${g}" type="number" min="0" step="any" inputmode="decimal" class="num-input next-nav-input" data-cfg-group="${g}" data-cfg-tier="t70_99" value="${dCfg.tiers.t70_99}" />
+                </div>
+
+                <div class="bracket-card">
+                  <div class="bracket-title">100% to 119% Achievement</div>
+                  <label class="field-label" for="t100_${g}">Incentive Value (AED)</label>
+                  <input id="t100_${g}" type="number" min="0" step="any" inputmode="decimal" class="num-input next-nav-input" data-cfg-group="${g}" data-cfg-tier="t100_119" value="${dCfg.tiers.t100_119}" />
+                </div>
+
+                <div class="bracket-card">
+                  <div class="bracket-title">120% Achievement</div>
+                  <label class="field-label" for="t120_${g}">Incentive Value (AED)</label>
+                  <input id="t120_${g}" type="number" min="0" step="any" inputmode="decimal" class="num-input next-nav-input" data-cfg-group="${g}" data-cfg-tier="t120" value="${dCfg.tiers.t120}" />
+                </div>
+              </div>
+
+              <div class="models-manager">
+                <div class="field-label" style="margin-bottom:6px;">Assigned Models (${groupModels.length})</div>
+                <div class="model-chip-list">${modelChips || `<span style="font-size:12px;color:var(--text-dim);">No models assigned</span>`}</div>
+                ${addRowHtml}
+              </div>
+            </section>
+          `;
+        }).join("");
+
+        if (openAddModelGroup) {
+          const inputEl = container.querySelector(`[data-new-model-group="${openAddModelGroup}"]`);
+          if (inputEl) inputEl.focus();
+        }
+      }
+
+      document.getElementById("navDashboardBtn").addEventListener("click", () => {
+        state.activeView = "dashboard";
+        persistState();
+        renderAll();
+      });
+
+      document.getElementById("navSheetsBtn").addEventListener("click", () => {
+              window.addEventListener("error", (ev) => {
+        console.warn("Retail Pulse handled error:", ev.message || ev.error);
+      });
+      window.addEventListener("unhandledrejection", (ev) => {
+        console.warn("Retail Pulse handled promise rejection:", ev.reason);
+      });
+
+      checkDailyRollover();
+        state.activeView = "sheets";
+        persistState();
+        renderAll();
+      });
+
+      document.getElementById("navSettingsBtn").addEventListener("click", () => {
+        state.activeView = "settings";
+        renderAll();
+      });
+
+      const modelGridEl = document.getElementById("modelGrid");
+      modelGridEl.addEventListener("click", (e) => {
+        const minusEl = e.target.closest("[data-minus-id]");
+        if (minusEl) {
+          e.preventDefault();
+          e.stopPropagation();
+          const modelId = minusEl.getAttribute("data-minus-id");
+          const cur = Math.max(0, parseInt(state.staged[modelId], 10) || 0);
+          if (cur > 1) {
+            state.staged[modelId] = cur - 1;
+          } else {
+            delete state.staged[modelId];
+          }
+          persistState();
+          renderDashboard();
+          renderFloatingPills();
+          return;
+        }
+
+        const tileEl = e.target.closest("[data-model-id]");
+        if (!tileEl) return;
+        e.preventDefault();
+        const modelId = tileEl.getAttribute("data-model-id");
+        if (!modelId) return;
+        const cur = Math.max(0, parseInt(state.staged[modelId], 10) || 0);
+        state.staged[modelId] = cur + 1;
+        persistState();
+        renderDashboard();
+        renderFloatingPills();
+      });
+
+      modelGridEl.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const minusEl = e.target.closest("[data-minus-id]");
+        if (minusEl) {
+          e.preventDefault();
+          e.stopPropagation();
+          minusEl.click();
+        }
+      });
+
+      document.getElementById("floatingSaveBtn").addEventListener("click", () => {
+        const entries = Object.entries(state.staged).filter(([, qty]) => (parseInt(qty, 10) || 0) > 0);
+        if (entries.length === 0) return;
+
+        const ym = state.activeDate.slice(0, 7);
+        const dayNum = Math.max(1, Math.min(31, parseInt(state.activeDate.slice(8, 10), 10) || 1));
+        const matrix = ensureMonthMatrix(ym);
+        const savedBatch = {
+          id: `${Date.now()}`,
+          ym,
+          day: dayNum,
+          items: []
+        };
+
+        entries.forEach(([modelId, rawQty]) => {
+          const qty = Math.max(0, parseInt(rawQty, 10) || 0);
+          if (qty <= 0) return;
+          if (!matrix[modelId]) matrix[modelId] = {};
+          matrix[modelId][dayNum] = (parseInt(matrix[modelId][dayNum], 10) || 0) + qty;
+          savedBatch.items.push({ modelId, qty });
+        });
+
+        if (savedBatch.items.length > 0) {
+          state.lifoBatches.push(savedBatch);
+        }
+        state.staged = {};
+        persistState();
+        renderDashboard();
+        renderFloatingPills();
+      });
+
+      document.getElementById("floatingUndoBtn").addEventListener("click", () => {
+        if (!Array.isArray(state.lifoBatches) || state.lifoBatches.length === 0) return;
+        const lastBatch = state.lifoBatches.pop();
+        if (lastBatch && Array.isArray(lastBatch.items)) {
+          const matrix = ensureMonthMatrix(lastBatch.ym);
+          lastBatch.items.forEach((item) => {
+            if (!matrix[item.modelId]) return;
+            const prevVal = parseInt(matrix[item.modelId][lastBatch.day], 10) || 0;
+            matrix[item.modelId][lastBatch.day] = Math.max(0, prevVal - (parseInt(item.qty, 10) || 0));
+          });
+        }
+        persistState();
+        renderDashboard();
+        renderFloatingPills();
+      });
+
+      document.getElementById("sheetDateInput").addEventListener("change", (e) => {
+        if (e.target.value) {
+          state.activeDate = e.target.value;
+          state.lastSeenDate = e.target.value;
+          state.rolloverMessage = "";
+          persistState();
+          renderSheetsView();
+        }
+      });
+
+      document.getElementById("matrixBody").addEventListener("input", (e) => {
+        const inp = e.target.closest("[data-matrix-model][data-matrix-day]");
+        if (!inp) return;
+        const modelId = inp.getAttribute("data-matrix-model");
+        const day = parseInt(inp.getAttribute("data-matrix-day"), 10);
+        const ym = state.activeDate.slice(0, 7);
+        const matrix = ensureMonthMatrix(ym);
+        if (!matrix[modelId]) matrix[modelId] = {};
+        matrix[modelId][day] = Math.max(0, parseInt(inp.value, 10) || 0);
+        persistState();
+        const tr = inp.closest("tr");
+        if (tr && tr.children[1]) {
+          tr.children[1].innerHTML = `<strong>${getModelMtd(modelId, ym)}</strong>`;
+        }
+      });
+
+      const settingsContainer = document.getElementById("settingsGroupsContainer");
+      settingsContainer.addEventListener("input", (e) => {
+        const inp = e.target.closest("[data-cfg-group]");
+        if (!inp) return;
+        const g = inp.getAttribute("data-cfg-group");
+        if (!state.draftConfig[g]) state.draftConfig[g] = makeEmptyGroupConfig();
+
+        const field = inp.getAttribute("data-cfg-field");
+        const tier = inp.getAttribute("data-cfg-tier");
+        const numVal = Math.max(0, Number(inp.value) || 0);
+
+        if (field === "target") {
+          state.draftConfig[g].target = numVal;
+        } else if (field === "peakPct") {
+          state.draftConfig[g].peakPct = Math.max(1, numVal || 120);
+        } else if (tier) {
+          state.draftConfig[g].tiers[tier] = numVal;
+        }
+
+        draftDirty = true;
+        const badge = document.getElementById("settingsSaveBadge");
+        badge.textContent = "Unsaved Changes";
+        badge.className = "save-status-badge unsaved";
+      });
+
+      settingsContainer.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const addInp = e.target.closest("[data-new-model-group]");
+        if (addInp) {
+          e.preventDefault();
+          const g = addInp.getAttribute("data-new-model-group");
+          confirmAddModel(g, addInp.value);
+          return;
+        }
+
+        const navInputs = Array.from(settingsContainer.querySelectorAll(".next-nav-input"));
+        const idx = navInputs.indexOf(e.target);
+        if (idx !== -1) {
+          e.preventDefault();
+          const nextEl = navInputs[(idx + 1) % navInputs.length];
+          if (nextEl) {
+            nextEl.focus();
+            if (typeof nextEl.select === "function") nextEl.select();
+          }
+        }
+      });
+
+      settingsContainer.addEventListener("click", (e) => {
+        const openBtn = e.target.closest("[data-open-add-model]");
+        if (openBtn) {
+          openAddModelGroup = openBtn.getAttribute("data-open-add-model");
+          renderSettingsView();
+          return;
+        }
+
+        const cancelBtn = e.target.closest("[data-cancel-add-model]");
+        if (cancelBtn) {
+          openAddModelGroup = null;
+          renderSettingsView();
+          return;
+        }
+
+        const confirmBtn = e.target.closest("[data-confirm-add-model]");
+        if (confirmBtn) {
+          const g = confirmBtn.getAttribute("data-confirm-add-model");
+          const inp = settingsContainer.querySelector(`[data-new-model-group="${g}"]`);
+          confirmAddModel(g, inp ? inp.value : "");
+          return;
+        }
+
+        const remBtn = e.target.closest("[data-remove-model-id]");
+        if (remBtn) {
+          const mid = remBtn.getAttribute("data-remove-model-id");
+          state.models = state.models.filter((m) => m.id !== mid);
+          delete state.staged[mid];
+          persistState();
+          renderSettingsView();
+        }
+      });
+
+      function confirmAddModel(groupName, rawName) {
+        const trimmed = (rawName || "").trim();
+        if (!trimmed || !GROUPS.includes(groupName)) return;
+        const slug = `${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36).slice(-4)}`;
+        state.models.push({
+          id: slug,
+          name: trimmed,
+          group: groupName
+        });
+        ensureMonthMatrix(state.activeDate.slice(0, 7));
+        openAddModelGroup = null;
+        persistState();
+        renderSettingsView();
+      }
+
+      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+        GROUPS.forEach((g) => {
+          const d = state.draftConfig[g] || makeEmptyGroupConfig();
+          state.config[g] = {
+            target: Math.max(0, Number(d.target) || 0),
+            peakPct: Math.max(1, Number(d.peakPct) || 120),
+            tiers: {
+              t70_99: Math.max(0, Number(d.tiers.t70_99) || 0),
+              t100_119: Math.max(0, Number(d.tiers.t100_119) || 0),
+              t120: Math.max(0, Number(d.tiers.t120) || 0)
+            }
+          };
+        });
+        draftDirty = false;
+        persistState();
+        renderSettingsView();
+      });
+
+      function buildExportRows() {
+        const ym = state.activeDate.slice(0, 7);
+        const matrix = ensureMonthMatrix(ym);
+        const headers = ["Model", "Group", "MTD Total"];
+        for (let d = 1; d <= 31; d++) headers.push(`Day ${d}`);
+
+        const rows = state.models.map((m) => {
+          const row = matrix[m.id] || {};
+          const mtd = getModelMtd(m.id, ym);
+          const vals = [m.name, m.group, mtd];
+          for (let d = 1; d <= 31; d++) {
+            vals.push(Math.max(0, parseInt(row[d], 10) || 0));
+          }
+          return vals;
+        });
+
+        const groupSummary = GROUPS.map((g) => {
+          const st = getGroupStats(g);
+          return [g, st.mtdTotal, st.target, `${st.achievementPct.toFixed(1)}%`, st.payoutAed.toFixed(2)];
+        });
+
+        return { ym, headers, rows, groupSummary };
+      }
+
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const { ym, headers, rows } = buildExportRows();
+        const csvLines = [
+          headers.map(csvEscape).join(","),
+          ...rows.map((r) => r.map(csvEscape).join(","))
+        ];
+        downloadFile(`samsung-tally-${ym}.csv`, csvLines.join("
+"), "text/csv;charset=utf-8;");
+      });
+
+      document.getElementById("exportXlsBtn").addEventListener("click", () => {
+        const { ym, headers, rows, groupSummary } = buildExportRows();
+        const htmlTable = `
+          <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+          <head><meta charset="UTF-8" /></head>
+          <body>
+            <h3>Samsung Daily Tally Matrix (${escapeHtml(ym)})</h3>
+            <table border="1">
+              <thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+              <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(String(c))}</td>`).join("")}</tr>`).join("")}</tbody>
+            </table>
+            <br/>
+            <h3>Group Incentive Summary</h3>
+            <table border="1">
+              <thead><tr><th>Group</th><th>MTD Units</th><th>Target</th><th>Achievement %</th><th>Incentive (AED)</th></tr></thead>
+              <tbody>${groupSummary.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(String(c))}</td>`).join("")}</tr>`).join("")}</tbody>
+            </table>
+          </body>
+          </html>
+        `;
+        downloadFile(`samsung-tally-${ym}.xls`, htmlTable, "application/vnd.ms-excel;charset=utf-8;");
+      });
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function csvEscape(val) {
+        const s = String(val ?? "");
+        if (/[",
+
+]/.test(s)) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str).replace(/'/g, "&#39;");
+      }
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        });
+      }
+
+            window.addEventListener("error", (ev) => {
+        console.warn("Retail Pulse handled error:", ev.message || ev.error);
+      });
+      window.addEventListener("unhandledrejection", (ev) => {
+        console.warn("Retail Pulse handled promise rejection:", ev.reason);
+      });
+
+      checkDailyRollover();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
